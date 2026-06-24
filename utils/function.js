@@ -12,8 +12,8 @@ export const getServerUrl = () => {
 
     const host = window.location.hostname;
     return host.includes('localhost')
-        ? 'http://localhost:3000'
-        : `http://${host}:3000`;
+        ? 'http://localhost:8080'
+        : `http://${host}:80`;
 };
 
 export const resolveImageUrl = (url, fallback = null) => {
@@ -23,7 +23,12 @@ export const resolveImageUrl = (url, fallback = null) => {
 };
 
 export const serverSessionCheck = async () => {
-    const res = await fetch(`${getServerUrl()}/v1/auth/check`, {
+    const token = getCookie('access_token');
+    if (!token) {
+        return null;
+    }
+
+    const res = await fetch(`${getServerUrl()}/auth`, {
         method: 'GET',
         credentials: 'include',
     });
@@ -37,6 +42,15 @@ export const authCheck = async () => {
         location.href = '/html/login.html';
     return response;
 };
+
+
+const getCookie = (name) => {
+    const value = `; ${document.cookie}`;
+    const parts = value.split(`; ${name}=`);
+    if (parts.length === 2) return parts.pop().split(';').shift();
+    return null;
+};
+
 
 export const authCheckReverse = async () => {
     const response = await serverSessionCheck();
