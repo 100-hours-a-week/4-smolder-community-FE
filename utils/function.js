@@ -72,7 +72,7 @@ export const validPassword = password => {
 };
 
 export const validNickname = nickname => {
-    const REGEX = /^[가-힣a-zA-Z0-9]{2,10}$/;
+    const REGEX = /^[가-힣a-zA-Z]{2,10}$/;
     return REGEX.test(nickname);
 };
 
@@ -126,4 +126,18 @@ export const getQueryString = param => {
 
 export const padTo2Digits = number => {
     return number.toString().padStart(2, '0');
+};
+
+export const debounce = (callback, delay) => {
+    let timerId;
+    
+    return (...args) => {
+        // 이전에 예약되어 있던 타이머가 있다면 취소 (연속 입력 시 초기화됨)
+        if (timerId) clearTimeout(timerId);
+        
+        // 새로운 타이머 시작
+        timerId = setTimeout(() => {
+            callback(...args);
+        }, delay);
+    };
 };
