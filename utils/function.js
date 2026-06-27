@@ -23,7 +23,10 @@ export const resolveImageUrl = (url, fallback = null) => {
 };
 
 export const serverSessionCheck = async () => {
-    const token = getCookie('access_token');
+    const token = localStorage.getItem("access_token");
+
+    console.log("token",token);
+
     if (!token) {
         return null;
     }
@@ -31,6 +34,9 @@ export const serverSessionCheck = async () => {
     const res = await fetch(`${getServerUrl()}/auth`, {
         method: 'GET',
         credentials: 'include',
+        headers: {
+            'Authorization': `Bearer ${token}` 
+        }
     });
     return res;
 };
