@@ -83,7 +83,12 @@ const loadBoardItems = async ({ reset = false } = {}) => {
             resetBoardList();
         }
         const items = await getBoardItem(offset, ITEMS_PER_LOAD);
-        if (!items || items.length === 0) {
+
+        if (!items || items.length === 0 || !items.hasNext) {
+            if(isEnd){
+                return;
+            }
+            setBoardItem(items);
             isEnd = true;
             return;
         }
@@ -170,11 +175,11 @@ const init = async () => {
         );
 
         updateSortVisibility();
-        await loadBoardItems({ reset: true });
 
         addSearchEvent();
         addSortEvent();
         addInfinityScrollEvent();
+        await loadBoardItems({ reset: true });
     } catch (error) {
         console.error('Initialization failed:', error);
     }
