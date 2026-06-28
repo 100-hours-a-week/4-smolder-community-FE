@@ -25,8 +25,6 @@ export const resolveImageUrl = (url, fallback = null) => {
 export const serverSessionCheck = async () => {
     const token = localStorage.getItem("access_token");
 
-    console.log("token",token);
-
     if (!token) {
         return null;
     }
