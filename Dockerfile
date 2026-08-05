@@ -1,14 +1,17 @@
-FROM node:22
-
+# 1. 빌드 스테이지
+FROM node:22-alpine3.24 AS builder
 WORKDIR /app
-
-ENV NODE_ENV=production
-
 COPY package*.json ./
-RUN npm ci --omit=dev
-
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci --omit=dev
 COPY . .
 
-EXPOSE 8082
+# 2. 실행 스테이지
+FROM node:22-alpine3.24
+WORKDIR /app
+RUN addgroup -S smolder && adduser -S smolder -G smolder
+COPY --from=builder --chown=smolder:smolder /app ./
 
-CMD ["node", "app.js"]
+USER smolder
+
+ENTRYPOINT ["npm", "start"]

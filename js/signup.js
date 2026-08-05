@@ -6,6 +6,7 @@ import {
     validEmail,
     validPassword,
     validNickname,
+    debounce
 } from '../utils/function.js';
 import {
     userSignup,
@@ -22,12 +23,13 @@ const signupData = {
     email: '',
     password: '',
     nickname: '',
+    passwordConfirm:'',
     profileImageUrl: undefined,
 };
 
 const getSignupData = () => {
-    const { email, password, passwordCheck, nickname } = signupData;
-    if (!email || !password || !passwordCheck || !nickname) {
+    const { email, password, passwordConfirm, nickname } = signupData;
+    if (!email || !password || !passwordConfirm || !nickname) {
         Dialog('필수 입력 사항', '모든 값을 입력해주세요.');
         return false;
     }
@@ -36,7 +38,7 @@ const getSignupData = () => {
 };
 
 const sendSignupData = async () => {
-    const { passwordCheck, ...props } = signupData;
+    const  props  = { ...signupData };
     if (localStorage.getItem('profileImageUrl')) {
         props.profileImageUrl = localStorage.getItem('profileImageUrl');
     }
@@ -96,6 +98,8 @@ const inputEventHandler = async (event, uid) => {
         let isComplete = false;
 
         if (!helperElement) return;
+        
+        helperElement.style.color = '#DC3545';
 
         if (value == '' || value == null) {
             helperElement.textContent = '*이메일을 입력해주세요.';
@@ -103,13 +107,12 @@ const inputEventHandler = async (event, uid) => {
             helperElement.textContent =
                 '*올바른 이메일 주소 형식을 입력해주세요. (예: example@example.com)';
         } else {
-            const { status } = await checkEmail(value);
-            if (status === HTTP_OK) {
-                helperElement.textContent = '';
-                isComplete = true;
-            } else {
-                helperElement.textContent = '*중복된 이메일 입니다.';
-            }
+
+            helperElement.textContent = '조회 중...';
+            helperElement.style.color = '#7F6AEE';
+            debouncedEmailCheck(value, helperElement, event.target);
+            return; // 디바운스 함수 내부에서 observeSignupData를 하므로 여기서 조기 종료
+
         }
         if (isComplete) {
             signupData.email = value;
@@ -152,7 +155,7 @@ const inputEventHandler = async (event, uid) => {
         } else if (password !== value) {
             helperElement.textContent = '*비밀번호가 다릅니다.';
         } else {
-            signupData.passwordCheck = value;
+            signupData.passwordConfirm = value;
             helperElement.textContent = '';
         }
     } else if (uid == 'nickname') {
@@ -162,26 +165,24 @@ const inputEventHandler = async (event, uid) => {
             `.inputBox p[name="${uid}"]`,
         );
         let isComplete = false;
-
+        if (!helperElement) return;
+        
+        helperElement.style.color = '#DC3545';
         if (value == '' || value == null) {
             helperElement.textContent = '*닉네임을 입력해주세요.';
         } else if (value.includes(' ')) {
-            helperElement.textContent = '*뛰어쓰기를 없애주세요.';
+            helperElement.textContent = '*띄어쓰기를 없애주세요.';
         } else if (value.length > 10) {
             helperElement.textContent =
                 '*닉네임은 최대 10자까지 작성 가능합니다.';
         } else if (!isValidNickname) {
             helperElement.textContent =
-                '*닉네임에 특수 문자는 사용할 수 없습니다.';
+                '*닉네임은 한글 영문 10자 이내만 가능합니다. 특수 문자는 사용할 수 없습니다.';
         } else {
-            const { status } = await checkNickname(value);
-
-            if (status === HTTP_OK) {
-                helperElement.textContent = '';
-                isComplete = true;
-            } else {
-                helperElement.textContent = '*중복된 닉네임 입니다.';
-            }
+            helperElement.textContent = '조회 중...';
+            helperElement.style.color = '#7F6AEE';
+            debouncedNicknameCheck(value, helperElement,event.target);
+            return;
         }
 
         if (isComplete) {
@@ -210,7 +211,7 @@ const addEventForInputElements = () => {
 };
 
 const observeSignupData = () => {
-    const { email, password, passwordCheck, nickname } = signupData;
+    const { email, password, passwordConfirm, nickname } = signupData;
     const button = document.querySelector('#signupBtn');
 
     if (
@@ -220,7 +221,7 @@ const observeSignupData = () => {
         !validPassword(password) ||
         !nickname ||
         !validNickname(nickname) ||
-        !passwordCheck
+        !passwordConfirm
     ) {
         button.disabled = true;
         button.style.backgroundColor = '#ACA0EB';
@@ -241,7 +242,7 @@ const uploadProfileImage = () => {
             }
 
             const formData = new FormData();
-            formData.append('profileImage', file);
+            formData.append('file', file);
 
             // 파일 업로드를 위한 POST 요청 실행
             try {
@@ -256,6 +257,55 @@ const uploadProfileImage = () => {
             }
         });
 };
+
+const debouncedEmailCheck = debounce(async (value, helperElement, inputElement) => {
+    try {
+        const { data } = await checkEmail(value);
+        
+        if (inputElement.value !== value) {
+            return; 
+        }
+
+        if (data && data.availability === true) {
+            helperElement.textContent = '사용 가능한 이메일 입니다.';
+            helperElement.style.color = '#28A745'; // 색상 변경 추가
+            signupData.email = value;
+        } else {
+            helperElement.textContent = '*중복된 이메일 입니다.';
+            helperElement.style.color = '#DC3545'; // 색상 변경 추가
+            signupData.email = '';
+        }
+    } catch (error) {
+        signupData.email = '';
+    }
+    // 버튼 상태 새로고침
+    observeSignupData();
+}, 500);
+
+const debouncedNicknameCheck = debounce(async (value, helperElement,inputElement) => {
+    try {
+        const { data } = await checkNickname(value);
+        
+        if (inputElement.value !== value) {
+            return; 
+        }
+
+        if (data && data.availability === true) {
+            helperElement.textContent = '사용 가능한 닉네임 입니다.';
+            helperElement.style.color = '#28A745';
+            signupData.nickname = value;
+        }
+        else{
+            helperElement.textContent = '이미 사용중인 닉네임 입니다.';
+            helperElement.style.color = '#DC3545';
+            signupData.nickname = '';
+        }
+    } catch (error) {
+        signupData.nickname = '';
+    }
+    // 버튼 상태 새로고침
+    observeSignupData();
+}, 500);
 
 const init = async () => {
     await authCheckReverse();

@@ -12,8 +12,8 @@ export const getServerUrl = () => {
 
     const host = window.location.hostname;
     return host.includes('localhost')
-        ? 'http://localhost:3000'
-        : `http://${host}:3000`;
+        ? 'http://localhost:8080'
+        : `http://${host}:80`;
 };
 
 export const resolveImageUrl = (url, fallback = null) => {
@@ -23,9 +23,18 @@ export const resolveImageUrl = (url, fallback = null) => {
 };
 
 export const serverSessionCheck = async () => {
-    const res = await fetch(`${getServerUrl()}/v1/auth/check`, {
+    const token = localStorage.getItem("access_token");
+
+    if (!token) {
+        return null;
+    }
+
+    const res = await fetch(`${getServerUrl()}/auth`, {
         method: 'GET',
         credentials: 'include',
+        headers: {
+            'Authorization': `Bearer ${token}` 
+        }
     });
     return res;
 };
@@ -37,6 +46,15 @@ export const authCheck = async () => {
         location.href = '/html/login.html';
     return response;
 };
+
+
+const getCookie = (name) => {
+    const value = `; ${document.cookie}`;
+    const parts = value.split(`; ${name}=`);
+    if (parts.length === 2) return parts.pop().split(';').shift();
+    return null;
+};
+
 
 export const authCheckReverse = async () => {
     const response = await serverSessionCheck();
@@ -58,7 +76,7 @@ export const validPassword = password => {
 };
 
 export const validNickname = nickname => {
-    const REGEX = /^[가-힣a-zA-Z0-9]{2,10}$/;
+    const REGEX = /^[가-힣a-zA-Z]{2,10}$/;
     return REGEX.test(nickname);
 };
 
@@ -112,4 +130,18 @@ export const getQueryString = param => {
 
 export const padTo2Digits = number => {
     return number.toString().padStart(2, '0');
+};
+
+export const debounce = (callback, delay) => {
+    let timerId;
+    
+    return (...args) => {
+        // 이전에 예약되어 있던 타이머가 있다면 취소 (연속 입력 시 초기화됨)
+        if (timerId) clearTimeout(timerId);
+        
+        // 새로운 타이머 시작
+        timerId = setTimeout(() => {
+            callback(...args);
+        }, delay);
+    };
 };

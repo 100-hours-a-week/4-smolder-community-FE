@@ -43,22 +43,25 @@ const getBoardItem = async (offsetValue = 0, limitValue = 5) => {
 
 const setBoardItem = boardData => {
     const boardList = document.querySelector('.boardList');
-    if (boardList && boardData) {
-        const itemsHtml = boardData
+
+    const items = boardData && boardData.contents ? boardData.contents : (Array.isArray(boardData) ? boardData : []);
+
+    if (boardList && items.length > 0) {
+        const itemsHtml = items
             .map(data =>
                 BoardItem(
-                    data.id,
-                    data.createdAt,
+                    data.postId,          // id 대신 data.postId 사용
+                    data.updatedAt,       // createdAt 대신 data.updatedAt 사용 (혹은 필요에 따라 포맷팅)
                     data.title,
                     data.viewCount,
-                    data.author ? data.author.profileImageUrl : null,
-                    data.author ? data.author.nickname : null,
+                    data.profileImageUrl,                 // 현재 응답에 프로필 이미지 경로가 없으므로 null 처리
+                    data.writer,          // author.nickname 대신 data.writer 사용
                     data.commentCount,
                     data.likeCount,
                 ),
             )
             .join('');
-        boardList.innerHTML += ` ${itemsHtml}`;
+        boardList.innerHTML += `${itemsHtml}`;
     }
 };
 
@@ -80,7 +83,12 @@ const loadBoardItems = async ({ reset = false } = {}) => {
             resetBoardList();
         }
         const items = await getBoardItem(offset, ITEMS_PER_LOAD);
-        if (!items || items.length === 0) {
+
+        if (!items || items.length === 0 || !items.hasNext) {
+            if(isEnd){
+                return;
+            }
+            setBoardItem(items);
             isEnd = true;
             return;
         }
@@ -167,11 +175,11 @@ const init = async () => {
         );
 
         updateSortVisibility();
-        await loadBoardItems({ reset: true });
 
         addSearchEvent();
         addSortEvent();
         addInfinityScrollEvent();
+        await loadBoardItems({ reset: true });
     } catch (error) {
         console.error('Initialization failed:', error);
     }

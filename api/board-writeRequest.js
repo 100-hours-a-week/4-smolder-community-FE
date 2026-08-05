@@ -2,11 +2,19 @@ import { getServerUrl } from '../utils/function.js';
 import { requestJson } from '../utils/request.js';
 
 export const createPost = boardData => {
-    const result = requestJson(`${getServerUrl()}/v1/posts`, {
+    const token = localStorage.getItem("access_token");
+
+    if(token==null){
+        location.href = '/html/login.html';
+    }
+
+
+    const result = requestJson(`${getServerUrl()}/post`, {
         method: 'POST',
         body: JSON.stringify(boardData),
         headers: {
             'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
         },
         credentials: 'include',
     });

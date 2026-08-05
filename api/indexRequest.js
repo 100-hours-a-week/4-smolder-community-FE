@@ -2,11 +2,23 @@ import { getServerUrl } from '../utils/function.js';
 import { requestJson } from '../utils/request.js';
 
 export const getPosts = (offset, limit) => {
+
+    const token = localStorage.getItem("access_token");
+
+    if(token==null){
+        location.href = '/html/login.html';
+    }
+
     const result = requestJson(
-        `${getServerUrl()}/v1/posts?offset=${offset}&limit=${limit}`,
+        `${getServerUrl()}/post?offset=${offset}&limit=${limit}`,
         {
+            method: 'GET',
             credentials: 'include',
+            headers: {
+                'Authorization': `Bearer ${token}` 
+            }
         },
+
     );
     return result;
 };
