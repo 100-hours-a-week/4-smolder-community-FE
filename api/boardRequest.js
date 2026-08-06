@@ -2,14 +2,28 @@ import { getServerUrl } from '../utils/function.js';
 import { requestJson } from '../utils/request.js';
 
 export const getPost = postId => {
-    const result = requestJson(`${getServerUrl()}/v1/posts/${postId}`, {
-        credentials: 'include',
-    });
+
+    const token = localStorage.getItem("access_token");
+
+    if(token==null){
+        location.href = '/html/login.html';
+    }
+
+    const result = requestJson(
+        `${getServerUrl()}/post/${postId}`, 
+        {
+            method: 'GET',
+            credentials: 'include',
+            headers: {
+                'Authorization': `Bearer ${token}` 
+            }
+        },    
+    );
     return result;
 };
 
 export const deletePost = async postId => {
-    const result = await requestJson(`${getServerUrl()}/v1/posts/${postId}`, {
+    const result = await requestJson(`${getServerUrl()}/post/${postId}`, {
         method: 'DELETE',
         credentials: 'include',
     });
@@ -17,7 +31,7 @@ export const deletePost = async postId => {
 };
 
 export const writeComment = async (pageId, comment) => {
-    const result = await requestJson(`${getServerUrl()}/v1/posts/${pageId}/comments`, {
+    const result = await requestJson(`${getServerUrl()}/post/${pageId}/comments`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -29,14 +43,14 @@ export const writeComment = async (pageId, comment) => {
 };
 
 export const getComments = async postId => {
-    const result = await requestJson(`${getServerUrl()}/v1/posts/${postId}/comments`, {
+    const result = await requestJson(`${getServerUrl()}/post/${postId}/comments`, {
         credentials: 'include',
     });
     return result;
 };
 
 export const likePost = async postId => {
-    const result = await requestJson(`${getServerUrl()}/v1/posts/${postId}/likes`, {
+    const result = await requestJson(`${getServerUrl()}/post/${postId}/likes`, {
         method: 'POST',
         credentials: 'include',
     });
@@ -44,7 +58,7 @@ export const likePost = async postId => {
 };
 
 export const unlikePost = async postId => {
-    const result = await requestJson(`${getServerUrl()}/v1/posts/${postId}/likes`, {
+    const result = await requestJson(`${getServerUrl()}/post/${postId}/likes`, {
         method: 'DELETE',
         credentials: 'include',
     });
