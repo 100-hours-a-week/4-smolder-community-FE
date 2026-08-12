@@ -7,7 +7,7 @@ replicaCount: 1
 
 image:
   repository: megazizon/ktb-community-frontend
-  tag: 0ce52dbc09dc831c854903dc955d43c724cbe734
+  tag: bf3f3a027429a62f482e44970f9f9570774252c9
   pullPolicy: Always
 
 resources:
